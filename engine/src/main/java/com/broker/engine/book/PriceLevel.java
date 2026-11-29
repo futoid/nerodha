@@ -2,7 +2,7 @@ package com.broker.engine.book;
 
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-
+import java.util.List;
 /** All resting orders at one price, in arrival order (time priority). */
 final class PriceLevel {
     private final long priceTicks;
@@ -48,4 +48,7 @@ final class PriceLevel {
     }
 
     boolean containsOrder(long orderId) { return orders.containsKey(orderId); }
+    void appendTo(List<String> out) {
+        for (RestingOrder r : orders.values()) out.add(r.order().id() + ":" + r.remaining());
+    }
 }

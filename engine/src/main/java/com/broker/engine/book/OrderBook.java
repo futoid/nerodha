@@ -115,6 +115,13 @@ public final class OrderBook {
     private TreeMap<Long, PriceLevel> levels(Side side) {
         return side == Side.BUY ? bids : asks;
     }
+    /** Every resting order in priority order, bids then asks. Used to compare books. */
+    public List<String> snapshot() {
+        List<String> out = new ArrayList<>();
+        bids.forEach((price, level) -> { out.add("BID " + price); level.appendTo(out); });
+        asks.forEach((price, level) -> { out.add("ASK " + price); level.appendTo(out); });
+        return out;
+    }
 
     @Override
     public String toString() {
