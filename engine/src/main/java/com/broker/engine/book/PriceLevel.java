@@ -40,4 +40,12 @@ final class PriceLevel {
         totalQuantity -= qty;
         if (r.remaining() == 0) orders.remove(r.order().id());
     }
+
+    long sumRemaining() {
+        long sum = 0;
+        for (RestingOrder r : orders.values()) sum += r.remaining();
+        return sum;
+    }
+
+    boolean containsOrder(long orderId) { return orders.containsKey(orderId); }
 }

@@ -4,11 +4,8 @@ import com.broker.engine.domain.Order;
 import com.broker.engine.domain.OrderType;
 import com.broker.engine.domain.Prices;
 import com.broker.engine.domain.Side;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.OptionalLong;
-import java.util.TreeMap;
+
+import java.util.*;
 
 /** One symbol's book. NOT thread-safe on purpose: one owner thread (see Week 3). */
 public final class OrderBook {
@@ -90,6 +87,31 @@ public final class OrderBook {
         return m.isEmpty() ? null : m.firstEntry().getValue().first();
     }
 
+    /** Throws if any internal structure disagrees with another. For tests. */
+    void checkInvariants() {
+        int counted = 0;
+        for (TreeMap<Long, PriceLevel> side : List.of(bids, asks)) {
+            for (Map.Entry<Long, PriceLevel> e : side.entrySet()) {
+                PriceLevel level = e.getValue();
+                if (level.isEmpty())
+                    throw new IllegalStateException("empty level left at " + e.getKey());
+                if (level.priceTicks() != e.getKey())
+                    throw new IllegalStateException("level stored under wrong price " + e.getKey());
+                if (level.totalQuantity() != level.sumRemaining())
+                    throw new IllegalStateException("level total drifted at " + e.getKey());
+                counted += level.orderCount();
+            }
+        }
+        if (counted != byId.size())
+            throw new IllegalStateException("levels hold " + counted + " orders but index has " + byId.size());
+        for (RestingOrder r : byId.values()) {
+            PriceLevel level = levels(r.order().side()).get(r.order().priceTicks());
+            if (level == null || !level.containsOrder(r.order().id()))
+                throw new IllegalStateException("order " + r.order().id() + " missing from its level");
+            if (r.remaining() <= 0)
+                throw new IllegalStateException("filled order " + r.order().id() + " still in the book");
+        }
+    }
     private TreeMap<Long, PriceLevel> levels(Side side) {
         return side == Side.BUY ? bids : asks;
     }
